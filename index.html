@@ -2,3 +2,184 @@
 *{box-sizing:border-box}body{margin:0;background:#faf8ef;color:#494538;font:15px/1.65 system-ui,sans-serif}header{padding:24px max(5%,calc((100% - 1000px)/2));display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e9e2d0}header b{font: bold 32px Georgia;color:#85713e}main{max-width:1000px;margin:auto;padding:24px}nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:25px}button,input,select{font:inherit}button{cursor:pointer;border:1px solid #e6ddc5;background:#fffdf6;color:#514b3b;border-radius:12px;padding:10px 15px}button.active,button.primary{background:#f2d77e;border-color:#f2d77e}section{display:none}section.active{display:block}.hero{text-align:center;padding:42px 12px}.sun{font-size:54px;color:#d6ad39}h1{font:36px Georgia;margin:12px 0}h2{font-size:23px}small,.muted{color:#817965}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:15px}.card{background:#fffefa;border:1px solid #e9e2d0;border-radius:20px;padding:22px;margin-bottom:15px}.tile{text-align:left;min-height:125px}.tile strong{display:block;font:24px Georgia;margin-bottom:10px}.amount{font-size:28px;font-weight:700}.bar{height:10px;background:#eee9dc;border-radius:20px;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;background:#d9b64e}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px 6px;border-bottom:1px solid #eee9dc}input,select{max-width:100%;padding:8px;border:1px solid #ded6c2;border-radius:8px;background:white;color:inherit}input[type=number]{width:125px}label{display:block;margin:8px 0}.scroll{overflow:auto}.row{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.danger{color:#9a4d42}footer{text-align:center;padding:30px;color:#968a70} @media(max-width:550px){main{padding:14px}td,th{font-size:12px}input[type=number]{width:95px}.card{padding:15px}h1{font-size:28px}}
 @media(max-width:700px){header{padding-top:calc(18px + env(safe-area-inset-top));padding-left:20px;padding-right:20px}main{padding:16px 14px 100px}nav{position:fixed;bottom:0;left:0;right:0;z-index:10;background:#fffdf6;border-top:1px solid #e9e2d0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0}nav button{font-size:11px;padding:7px 2px;min-height:44px}input,select{font-size:16px;min-height:44px}button{min-height:44px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tile strong{font-size:19px}.tile{padding:12px;min-height:100px}.hero{padding:30px 0}footer{padding-bottom:120px}.scroll table{min-width:350px}} </style><header><b>mellow.</b><small>one day at a time ♡</small></header><main><nav id="nav"></nav><section id="home"><div class="hero"><div class="sun">☀</div><h1>Little steps, better days.</h1><p class="muted">조금씩 만들어가는 여유로운 일상.</p></div><div class="grid" id="tiles"></div></section><section id="balance"><h2>My Balance</h2><div id="balances"></div></section><section id="goals"><h2>My Goals</h2><div id="goalcontent"></div></section><section id="daily"><h2>Daily Record</h2><div id="budget"></div><div class="card"><h3>기록 추가</h3><form id="entry"><label>날짜 <input type="date" id="date" required></label><label>항목 <select id="category"></select></label><label>금액 <input type="number" id="cost" min="1" required></label><label>메모 <input id="memo" maxlength="100"></label><button class="primary">저장</button></form></div><div id="entries"></div></section><section id="dog"><h2>Pet Room 💛</h2><div id="dogcontent"></div></section><section id="review"><h2>Monthly Review</h2><div id="reviewcontent"></div></section><section id="settings"><h2>Settings</h2><div class="card"><p>기록은 이 브라우저에 저장됩니다. 공유 기기에서는 주의하세요. 별도 로그인이나 암호화는 없습니다.</p><button onclick="backup()">백업 저장</button> <label>백업 복원 <input type="file" accept="application/json" onchange="restore(event)"></label><button class="danger" onclick="if(confirm('모든 기록을 초기화할까요?')){s=structuredClone(initial);save();render()}">초기화</button></div></section></main><footer>Little steps, better days. 💛</footer><script>
 const initial={income:0,loans:Array.from({length:6},(_,i)=>['항목 '+(i+1),0,null,'미확인',0]),budget:{'차량 할부':0,'휴대폰':0,'보험':0,'유류비':0,'반려동물 생활비':0,'반려동물 병원비 적립':0,'비상금 적립':0,'개인 생활비':0,'네일':0},entries:[],emergency:0,dogfund:0,car:0,carTotal:0,closed:false,base:0,goalBase:0};let s;try{s=JSON.parse(localStorage.getItem('mellow-private-v2'))||structuredClone(initial)}catch{s=structuredClone(initial)}const $=id=>document.getElementById(id),won=n=>Number(n).toLocaleString('ko-KR')+'원',sum=a=>a.reduce((x,y)=>x+y,0),esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),bar=p=>`<div class="bar"><i style="width:${Math.max(0,Math.min(100,p))}%"></i></div>`;function save(){try{localStorage.setItem('mellow-private-v2',JSON.stringify(s))}catch{alert('브라우저 저장 실패: 백업을 저장하세요.')}}const pages=[['home','Home'],['balance','My Balance'],['goals','My Goals'],['daily','Daily Record'],['dog','Pet Room'],['review','Monthly Review'],['settings','Settings']];function show(id){window.scrollTo(0,0);document.querySelectorAll('section').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.id===id))} $('nav').innerHTML=pages.map(([id,n])=>`<button data-id="${id}" onclick="show('${id}')">${n}</button>`).join('');$('tiles').innerHTML=pages.slice(1,6).map(([id,n],i)=>`<button class="card tile" onclick="show('${id}')"><strong>${n}</strong>${['나의 균형','작은 목표들','하루의 기록','반려동물와 함께','한 달 돌아보기'][i]}</button>`).join('');let month=new Date().toISOString().slice(0,7);$('date').value=new Date().toISOString().slice(0,10);function update(fn){fn();save();render()}function num(v){return Math.max(0,Number(v)||0)}function render(){let total=sum(s.loans.map(l=>l[1])),base=s.base||total||1,planned=sum(s.loans.map(l=>l[4]))+sum(Object.values(s.budget)),cats=[...s.loans.map(l=>l[0]),...Object.keys(s.budget),'기타'];$('category').innerHTML=cats.map(c=>`<option>${esc(c)}</option>`).join('');$('balances').innerHTML=`<div class="card"><small>남은 대출 원금 · 차량 제외</small><div class="amount">${won(total)}</div>${bar((1-total/base)*100)}<label>기준 원금 <input type="number" value="${s.base||0}" onchange="update(()=>s.base=num(this.value))"></label><small>기준 잔액 대비 ${((1-total/base)*100).toFixed(1)}% 감소</small></div><div class="card scroll"><table><tr><th>기관 / 금리 / 만기</th><th>현재 원금</th><th>월 예산</th></tr>${s.loans.map((l,i)=>`<tr><td><input aria-label="기관명" value="${esc(l[0])}" onchange="update(()=>s.loans[${i}][0]=this.value)"><br><input aria-label="금리" type="number" step="0.001" placeholder="금리 %" value="${l[2]??''}" onchange="update(()=>s.loans[${i}][2]=this.value===''?null:num(this.value))"><input aria-label="만기" type="date" value="${esc(l[3])}" onchange="update(()=>s.loans[${i}][3]=this.value)"></td><td><input aria-label="${esc(l[0])} 잔액" type="number" min="0" value="${l[1]}" onchange="update(()=>s.loans[${i}][1]=num(this.value))"></td><td><input aria-label="${esc(l[0])} 월 예산" type="number" min="0" value="${l[4]}" onchange="update(()=>s.loans[${i}][4]=num(this.value))"></td></tr>`).join('')}</table><small>잔액은 은행 앱에서 확인하여 직접 수정. 납입 기록은 이자와 원금을 구분하지 않으므로 잔액에서 자동 차감하지 않습니다. 저축은행 월 예산은 추정치입니다.</small></div><div class="card">차량 할부 <input type="number" min="0" max="${s.carTotal||0}" value="${s.car}" onchange="update(()=>s.car=Math.min(s.carTotal||0,num(this.value)))"> / <input aria-label="총 회차" type="number" value="${s.carTotal||0}" onchange="update(()=>{s.carTotal=num(this.value);s.car=Math.min(s.car,s.carTotal)})">회${bar(s.car/(s.carTotal||1)*100)}남은 납입액 추정 ${won(((s.carTotal||0)-s.car)*s.budget['차량 할부'])}</div>`;let remain=s.loans[0][1]+s.loans[4][1];$('goalcontent').innerHTML=`<div class="card"><small>Little reward · 네일 복귀</small><div class="amount">${won(remain)} 남음</div>${bar((1-remain/(s.goalBase||remain||1))*100)}<label>목표 기준 원금 <input type="number" value="${s.goalBase||0}" onchange="update(()=>s.goalBase=num(this.value))"></label><p>${s.loans[4][1]===0?'✓':'○'} ${esc(s.loans[4][0])} 완납</p><p>${s.loans[0][1]===0?'✓':'○'} ${esc(s.loans[0][0])} 완납</p><label><input type="checkbox" ${s.closed?'checked':''} onchange="update(()=>s.closed=this.checked)"> 마이너스통장 해지 확인</label><label>현재 비상금 <input type="number" value="${s.emergency}" onchange="update(()=>s.emergency=num(this.value))"> ${s.emergency>=1000000?'✓':'/ 100만 원 목표'}</label><p>${s.goalBase>0&&remain===0&&s.closed&&s.emergency>=1000000?'목표 달성! 반려동물 병원비와 생활비도 확인하고 네일을 재개하세요.':'반려동물 병원비 적립도 유지하기.'}</p></div><div class="card"><small>목표는 My Balance의 첫 번째와 다섯 번째 항목입니다.</small></div>`;$('budget').innerHTML=`<div class="card"><label>월급 <input type="number" value="${s.income}" onchange="update(()=>s.income=num(this.value))"></label><div class="amount">${won(s.income-planned)}</div><small>계획상 예비자금</small><table>${Object.entries(s.budget).map(([k,v])=>`<tr><td>${k}</td><td><input type="number" min="0" value="${v}" onchange="update(()=>s.budget['${k}']=num(this.value))"></td></tr>`).join('')}<tr><td>대출 예산 합계</td><td>${won(sum(s.loans.map(l=>l[4])))}</td></tr></table></div>`;let records=s.entries.filter(e=>e.date.startsWith(month));$('entries').innerHTML=`<div class="card"><label>조회 월 <input type="month" value="${month}" onchange="month=this.value;render()"></label><div class="scroll"><table>${records.map(e=>`<tr><td>${esc(e.date)}<br>${esc(e.cat)} ${esc(e.memo)}</td><td>${won(e.cost)}</td><td><button onclick="update(()=>s.entries=s.entries.filter(x=>x.id!==${e.id}))">삭제</button></td></tr>`).join('')||'<tr><td>아직 기록이 없어요.</td></tr>'}</table></div></div>`;let dogspent=sum(records.filter(e=>e.cat==='반려동물 생활비').map(e=>e.cost));$('dogcontent').innerHTML=`<div class="card"><small>${month} 생활비 남은 예산</small><div class="amount">${won(s.budget['반려동물 생활비']-dogspent)}</div>${bar(dogspent/(s.budget['반려동물 생활비']||1)*100)}<label>현재 병원비 통장 잔액 <input type="number" value="${s.dogfund}" onchange="update(()=>s.dogfund=num(this.value))"></label><p>월 병원비 적립 목표 ${won(s.budget['반려동물 병원비 적립'])}</p><button onclick="show('daily')">지출 기록하기</button></div>`;$('reviewcontent').innerHTML=`<div class="card"><label>조회 월 <input type="month" value="${month}" onchange="month=this.value;render()"></label><small>기록된 지출 및 적립 합계</small><div class="amount">${won(sum(records.map(e=>e.cost)))}</div><p>월급 기준 미사용 금액 ${won(s.income-sum(records.map(e=>e.cost)))}</p><table><tr><th>항목</th><th>실제 기록</th><th>예산</th></tr>${cats.map(c=>`<tr><td>${esc(c)}</td><td>${won(sum(records.filter(e=>e.cat===c).map(e=>e.cost)))}</td><td>${won(s.budget[c]??s.loans.find(l=>l[0]===c)?.[4]??0)}</td></tr>`).join('')}</table><small>기록하지 않은 지출은 반영되지 않습니다.</small></div>`} $('entry').onsubmit=e=>{e.preventDefault();s.entries.push({id:Date.now(),date:$('date').value,cat:$('category').value,cost:num($('cost').value),memo:$('memo').value});month=$('date').value.slice(0,7);$('cost').value='';$('memo').value='';save();render()};function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(s,null,2)],{type:'application/json'}));a.download='mellow-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}async function restore(e){try{let x=JSON.parse(await e.target.files[0].text());if(!Array.isArray(x.loans)||x.loans.length!==6||!Array.isArray(x.entries)||!x.budget||typeof x.income!=='number')throw Error();if(confirm('현재 기록을 백업 내용으로 교체할까요?')){s=x;save();render()}}catch{alert('백업 파일을 확인하세요.')}}render();show('home');</script><script>if('serviceWorker' in navigator && location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(console.warn);</script></html>
+
+<script>
+if (!Array.isArray(s.extraIncome)) s.extraIncome = [];
+if (!Array.isArray(s.transfers)) s.transfers = [];
+if (typeof s.cashBase !== 'number') s.cashBase = 0;
+
+const originalRender = render;
+
+$('memo').parentElement.insertAdjacentHTML('beforebegin', `
+<label>결제수단
+<select id="payment">
+<option>카드</option>
+<option>현금</option>
+<option>계좌이체</option>
+</select>
+</label>
+<label><input type="checkbox" id="extraRepay"> 추가 대출 상환</label>
+`);
+
+$('budget').insertAdjacentHTML('afterend', `
+<div class="card">
+<h3>Extra Income 💛</h3>
+<div id="extraSummary"></div>
+<form id="incomeForm">
+<label>날짜 <input type="date" id="incomeDate" required></label>
+<label>항목
+<select id="incomeType">
+<option>알바비</option>
+<option>상여금</option>
+<option>기타 수입</option>
+</select></label>
+<label>수령 방법
+<select id="incomeMethod">
+<option>현금</option>
+<option>계좌이체</option>
+</select></label>
+<label>금액 <input type="number" id="incomeAmount" min="1" required></label>
+<button class="primary">수입 저장</button>
+</form>
+</div>
+<div class="card">
+<h3>Cash Wallet</h3>
+<div id="cashSummary"></div>
+<form id="transferForm">
+<label>날짜 <input type="date" id="transferDate" required></label>
+<label>금액 <input type="number" id="transferAmount" min="1" required></label>
+<button>현금 통장 입금 기록</button>
+</form>
+</div>
+`);
+
+function localDate(){
+ const d=new Date();
+ return d.getFullYear()+'-'+
+ String(d.getMonth()+1).padStart(2,'0')+'-'+
+ String(d.getDate()).padStart(2,'0');
+}
+
+$('incomeDate').value=localDate();
+$('transferDate').value=localDate();
+$('date').value=localDate();
+
+function cashBalance(){
+ return (s.cashBase||0)
+ +sum((s.extraIncome||[]).filter(e=>e.method==='현금').map(e=>e.amount))
+ -sum(s.entries.filter(e=>e.payment==='현금').map(e=>e.cost))
+ -sum((s.transfers||[]).map(e=>e.amount));
+}
+
+render=function(){
+ originalRender();
+
+ const incomes=(s.extraIncome||[]).filter(e=>e.date.startsWith(month));
+ const records=s.entries.filter(e=>e.date.startsWith(month));
+ const extra=sum(incomes.map(e=>e.amount));
+ const spent=sum(records.map(e=>e.cost));
+
+ $('extraSummary').innerHTML=`
+ <small>${esc(month)} 추가 수입</small>
+ <div class="amount">${won(extra)}</div>
+ ${incomes.map(e=>`
+ <p>${esc(e.date)} · ${esc(e.type)} ·
+ ${esc(e.method)} · ${won(e.amount)}
+ <button onclick="update(()=>s.extraIncome=s.extraIncome.filter(x=>x.id!==${e.id}))">삭제</button></p>
+ `).join('')}`;
+
+ $('cashSummary').innerHTML=`
+ <small>현재 보유 현금</small>
+ <div class="amount">${won(cashBalance())}</div>
+ <label>시작 시점 보유 현금
+ <input type="number" min="0" value="${s.cashBase||0}"
+ onchange="update(()=>s.cashBase=num(this.value))">
+ </label>
+ ${(s.transfers||[]).map(e=>`
+ <p>${esc(e.date)} · 통장 입금 ${won(e.amount)}
+ <button onclick="update(()=>s.transfers=s.transfers.filter(x=>x.id!==${e.id}))">삭제</button></p>
+ `).join('')}`;
+
+ $('reviewcontent').insertAdjacentHTML('afterbegin',`
+ <div class="card">
+ <small>월급 + 추가 수입</small>
+ <div class="amount">${won(s.income+extra)}</div>
+ <p>추가 수입 ${won(extra)}</p>
+ <p>기록된 지출 및 적립 ${won(spent)}</p>
+ <p>추가 대출 상환 ${won(sum(records.filter(e=>e.extraRepay).map(e=>e.cost)))}</p>
+ <strong>기록 기준 남은 금액 ${won(s.income+extra-spent)}</strong>
+ </div>`);
+
+ $('entries').insertAdjacentHTML('beforeend',`
+ <div class="card">
+ <h3>결제수단별 기록</h3>
+ ${['현금','카드','계좌이체','미지정'].map(p=>`
+ <p>${p} · ${won(sum(records.filter(e=>(e.payment||'미지정')===p).map(e=>e.cost)))}</p>
+ `).join('')}
+ </div>`);
+};
+
+$('incomeForm').onsubmit=e=>{
+ e.preventDefault();
+ if(!Array.isArray(s.extraIncome))s.extraIncome=[];
+ s.extraIncome.push({
+ id:Date.now(),
+ date:$('incomeDate').value,
+ type:$('incomeType').value,
+ method:$('incomeMethod').value,
+ amount:num($('incomeAmount').value)
+ });
+ month=$('incomeDate').value.slice(0,7);
+ $('incomeAmount').value='';
+ save();render();
+};
+
+$('transferForm').onsubmit=e=>{
+ e.preventDefault();
+ const amount=num($('transferAmount').value);
+ if(amount>cashBalance()){
+ alert('보유 현금보다 입금액이 많아요.');
+ return;
+ }
+ if(!Array.isArray(s.transfers))s.transfers=[];
+ s.transfers.push({
+ id:Date.now(),
+ date:$('transferDate').value,
+ amount
+ });
+ $('transferAmount').value='';
+ save();render();
+};
+
+$('entry').onsubmit=e=>{
+ e.preventDefault();
+ const cost=num($('cost').value);
+ const payment=$('payment').value;
+ const cat=$('category').value;
+ if(payment==='현금'&&cost>cashBalance()){
+ alert('보유 현금 잔액을 확인하세요.');
+ return;
+ }
+ if($('extraRepay').checked&&!s.loans.some(l=>l[0]===cat)){
+ alert('추가 상환은 대출 항목을 선택하세요.');
+ return;
+ }
+ s.entries.push({
+ id:Date.now(),
+ date:$('date').value,
+ cat,
+ cost,
+ memo:$('memo').value,
+ payment,
+ extraRepay:$('extraRepay').checked
+ });
+ month=$('date').value.slice(0,7);
+ $('cost').value='';
+ $('memo').value='';
+ $('extraRepay').checked=false;
+ save();render();
+};
+
+save();
+render();
+</script>
